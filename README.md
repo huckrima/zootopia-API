@@ -16,7 +16,7 @@ The project demonstrates REST API integration, separation of data retrieval and 
 2. Install the dependencies:
 
    ```bash
-   python -m pip install requests python-dotenv
+   python -m pip install -r requirements.txt
    ```
 
 3. Obtain an API key from [API Ninjas](https://api-ninjas.com/api/animals). Create a local `.env` file:
@@ -33,7 +33,7 @@ The project demonstrates REST API integration, separation of data retrieval and 
 
 5. Enter an animal name (e.g. `lion`) and open the generated `animals.html` in your browser.
 
-Keep your API key private. Never commit your `.env` file.
+Keep your API key private. Never commit your `.env` file. Requests have a timeout; missing credentials, failed requests and empty search results are distinguished. Search terms and returned text are escaped in generated HTML.
 
 ## Status
 

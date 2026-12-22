@@ -1,40 +1,40 @@
+from html import escape
+from pathlib import Path
 import data_fetcher
 
-
-with open("animals_template.html", "r") as file:
-    template = file.read()
+BASE_DIR = Path(__file__).resolve().parent
 
 
 def serialize_animal(animal_obj):
-    output = ''
-    output += '<li class="cards__item">'
-    output += f'<h2 class="card__title">{animal_obj["name"]}</h2>'
-    output += '<div class="card__text">'
-    output += f'Diet: {animal_obj["characteristics"]["diet"]}<br>'
-    output += f'Location: {animal_obj["locations"][0]}<br>'
-    output += f'Type: {animal_obj["taxonomy"]["class"]}'
-    output += '</div>'
-    output += '</li>'
-    return output
+    name = escape(str(animal_obj.get("name") or "Unknown"))
+    characteristics = animal_obj.get("characteristics") or {}
+    taxonomy = animal_obj.get("taxonomy") or {}
+    locations = animal_obj.get("locations") or []
+    diet = escape(str(characteristics.get("diet") or "Unknown"))
+    location = escape(str(locations[0] if locations else "Unknown"))
+    animal_type = escape(str(taxonomy.get("class") or "Unknown"))
+    return (
+        f'<li class="cards__item"><h2 class="card__title">{name}</h2>'
+        f'<div class="card__text">Diet: {diet}<br>Location: {location}<br>'
+        f'Type: {animal_type}</div></li>'
+    )
 
 
 def main():
-    name = input("Enter a name of an animal: ")
-    animals_data = data_fetcher.fetch_animal_data(name)
-
-
-    if not animals_data:
-        animals_info = f" <h2>The animal '{name}' doesn't exist.</h2>"
-    else:
-        animals_info = ''
-        for animal_obj in animals_data:
-            animals_info += serialize_animal(animal_obj)
-
+    name = input("Enter a name of an animal: ").strip()
+    try:
+        animals_data = data_fetcher.fetch_animal_data(name)
+        if not animals_data:
+            animals_info = f"<h2>No results for '{escape(name)}'.</h2>"
+        else:
+            animals_info = "".join(serialize_animal(animal) for animal in animals_data)
+    except RuntimeError as error:
+        animals_info = f"<h2>{escape(str(error))}</h2>"
+    template = (BASE_DIR / "animals_template.html").read_text(encoding="utf-8")
     new_html = template.replace("__REPLACE_ANIMALS_INFO__", animals_info)
+    (BASE_DIR / "animals.html").write_text(new_html, encoding="utf-8")
+    print("Website was successfully generated to the file animals.html.")
 
-    with open("animals.html", "w") as file:
-        file.write(new_html)
-        print("Website was successfully generated to the file animals.html.")
 
 if __name__ == "__main__":
     main()

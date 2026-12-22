@@ -1,19 +1,27 @@
-import requests
 import os
+import requests
 from dotenv import load_dotenv
+
 load_dotenv()
-API_KEY = os.getenv('API_KEY')
+
 
 def fetch_animal_data(name):
-    api_url = 'https://api.api-ninjas.com/v1/animals?name={}'.format(name)
-    response = requests.get(api_url, headers={'X-Api-Key': API_KEY})
-    if response.status_code == requests.codes.ok:
+    key = os.getenv("API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("API_KEY is not configured.")
+    if not name.strip():
+        return []
+    try:
+        response = requests.get(
+            "https://api.api-ninjas.com/v1/animals",
+            params={"name": name.strip()},
+            headers={"X-Api-Key": key},
+            timeout=10,
+        )
+        response.raise_for_status()
         data = response.json()
-        if data:
-            return data
-        else:
-            print(f"The animal {name} doesn't exist")
-            return None
-    else:
-        print("Error:", response.status_code, response.text)
-        return None
+    except (requests.RequestException, ValueError):
+        raise RuntimeError("The animal API is unavailable.") from None
+    if not isinstance(data, list):
+        raise RuntimeError("Unexpected response from the animal API.")
+    return [animal for animal in data if isinstance(animal, dict)]
